@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOUNINOTE · 노트별 점수 확인</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#home">YOUNINOTE</a>
+  <nav aria-label="주 메뉴">
+    <a href="#home">홈</a>
+    <a href="#search">악곡 검색</a>
+  </nav>
+  <div class="theme-picker">
+  <button id="theme" aria-label="설정" title="설정" aria-expanded="false" aria-controls="settings">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.6 2 .9 2.4-1.4 2.1 3.6-2 1.9v4.8l2 1.9-2.1 3.6-2.4-1.4-2 .9L14 22h-4l-.6-2.6-2-.9L5 20l-2.1-3.7 2-1.9V9.6l-2-1.9L5 4.1l2.4 1.4 2-.9Z"/>
+    </svg>
+  </button>
+  <div id="settings" hidden>
+    <strong>설정</strong>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <g id="system"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></g>
+      <g id="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      <path id="dark" d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"/>
+    </svg>
+    <small>화면 모드</small>
+    <div id="theme-options" role="group" aria-label="화면 모드">
+    <button value="system">시스템</button>
+    <button value="light">라이트</button>
+    <button value="dark">다크</button>
+    </div>
+    <small>악곡 검색 기준</small>
+    <div id="regions" role="group" aria-label="악곡 검색 기준">
+      <button value="intl">국제판</button>
+      <button value="jp">일본판</button>
+    </div>
+  </div>
+  </div>
+</header>
+<main class="main">
+  <section class="search" hidden>
+    <h1 class="pageTitle">악곡 검색</h1>
+    <label><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M14 14l7 7"/></svg>
+      <input type="search" id="query" aria-label="악곡 검색" placeholder="곡 제목, 읽기, 아티스트로 검색" autocomplete="off" aria-controls="results">
+      <span id="library"></span>
+    </label>
+    <div class="filters" role="group" aria-label="악곡 필터">
+      <select id="availability" aria-label="수록 상태">
+        <option value="">수록곡만</option>
+        <option value="all">삭제곡 포함</option>
+        <option value="removed">삭제곡만</option>
+      </select>
+      <select id="level" aria-label="레벨"><option value="">전체 레벨</option></select>
+      <select id="genre-filter" aria-label="장르"><option value="">전체 장르</option></select>
+      <select id="version" aria-label="버전"><option value="">전체 버전</option></select>
+      <select id="sort" aria-label="악곡 정렬">
+        <option value="">기본 순서</option>
+        <option value="abc">제목 · ABC순</option>
+        <option value="kana">제목 · あいう순</option>
+        <option value="added-desc">일본 추가일 · 최신순</option>
+        <option value="added-asc">일본 추가일 · 오래된순</option>
+        <option value="intlAdded-desc">국제판 추가일 · 최신순</option>
+        <option value="intlAdded-asc">국제판 추가일 · 오래된순</option>
+        <option value="level-desc">최고 레벨 · 높은순</option>
+        <option value="level-asc">최고 레벨 · 낮은순</option>
+      </select>
+      <button id="reset-search">검색 초기화</button>
+    </div>
+    <div id="panel" hidden>
+      <div id="search-status" role="status"></div>
+      <ul id="results"></ul>
+      <nav id="pages" class="u449" aria-label="악곡 검색 결과 페이지" hidden>
+        <button id="prev" aria-label="이전 페이지"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+        <div class="numbers"></div>
+        <button id="next" aria-label="다음 페이지"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+        <span role="status"></span>
+      </nav>
+    </div>
+  </section>
+  <section id="overview">
+    <div class="intro">
+      <div>
+        <strong>YOUNINOTE</strong>
+        <h1>YOUNINOTE에 오신 것을 환영합니다.</h1>
+        <p>악곡과 난이도를 고르고 판정별 점수와 감점, 노트 종류별 비율을 한눈에 확인해 보세요.</p>
+        <a href="#search">악곡 검색하기 →</a>
+      </div>
+    </div>
+    <div id="recent" hidden></div>
+    <section class="guide">
+      <h2>사용 방법</h2>
+      <ol>
+        <li><h3>악곡 찾기</h3><p>곡 제목, 읽기 또는 아티스트 이름으로 검색하세요.</p></li>
+        <li><h3>난이도 선택하기</h3><p>플레이할 난이도를 고르세요. 난이도에 따라 총 노트 수와 노트 한 개의 점수가 달라져요.</p></li>
+        <li><h3>점수와 노트 구성 비교하기</h3><p>J-CRITICAL 대비 감점을 확인하고, 표에서 난이도별 노트 수를 비교해 보세요.</p></li>
+      </ol>
+    </section>
+  </section>
+  <div id="overview-detail" hidden>
+    <h1 class="pageTitle">노트별 점수 확인</h1><a href="#search">다른 악곡 찾기 →</a>
+  </div>
+  <section id="song-card" class="card" hidden>
+    <div class="track">
+      <img id="jacket" alt="" hidden>
+      <div><small id="genre"></small><h2 id="song-title"></h2><div id="artist"></div></div>
+      <div id="song-info"></div>
+    </div>
+    <div id="diff-buttons" aria-label="난이도 선택" role="group"></div>
+  </section>
+  <section class="card" id="score-card" hidden aria-live="polite">
+    <div class="heading"><h2>노트별 판정 점수</h2><strong id="score-title"></strong></div>
+    <div id="score-rows"></div>
+    <p id="score-note"></p>
+  </section>
+  <section class="card" id="mix" hidden>
+    <div class="heading"><h2>노트 구성</h2><strong id="total"></strong></div>
+    <div id="bar" aria-hidden="true"></div>
+    <div id="legend"></div>
+    <p id="missing"></p>
+  </section>
+  <details class="card" hidden open>
+    <summary>전체 난이도별 노트 수 비교</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>난이도</th><th>레벨</th><th>총 노트</th><th>TAP</th><th>HOLD</th><th>SLIDE</th><th>AIR</th><th>FLICK</th></tr></thead>
+      <tbody id="note-rows"></tbody>
+    </table></div>
+  </details>
+  <section id="chart-links" class="card" hidden>
+    <h2>추가 정보</h2>
+    <div class="chart-actions">
+      <a id="video-link" target="_blank" rel="noopener noreferrer">
+        <span>영상 보기 ↗</span><small></small>
+      </a>
+      <a id="viewer-link" target="_blank" rel="noopener noreferrer">
+        <span>뷰어 보기 ↗</span><small></small>
+      </a>
+    </div>
+    <p id="chart-fallback" hidden>선택한 난이도의 자료가 없는 경우 같은 곡의 MASTER 채보로 연결됩니다.</p>
+  </section>
+</main>
+<script src="data/songs.js"></script>
+<script src="data/songs-intl.js"></script>
+<script src="data/removed.js"></script>
+<script src="data/chart-links.js"></script>
+<script src="pagination.js"></script>
+<script src="app.js"></script>
+</body></html>
+
+
+
+
+
+

@@ -1,0 +1,20 @@
+# Local editor and operating system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+node_modules/
+
+# Local catalogs and exports. Only fictional examples are published.
+/data/*
+!/data/example/
+PUBLISH_CHECKLIST.md

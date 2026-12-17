@@ -1,0 +1,1 @@
+window.CHUNI_LINKS = {};
