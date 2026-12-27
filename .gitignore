@@ -16,5 +16,6 @@ node_modules/
 
 # Local catalogs and exports. Only fictional examples are published.
 /data/*
+/dist/
 !/data/example/
 PUBLISH_CHECKLIST.md

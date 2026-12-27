@@ -23,12 +23,12 @@
       item.textContent = n || "…";
       if (!n) item.setAttribute("aria-hidden","true");
       else {
-        item.setAttribute("aria-label",n+"페이지");
+        item.setAttribute("aria-label", window.YOUNI_I18N.t("pageAria", n));
         if (n === current) item.setAttribute("aria-current","page");
         else item.onclick = () => root.onPage(n);
       }
       numbers.append(item);
     }
-    root.querySelector("[role=status]").textContent = "전체 "+total+"페이지 중 "+current+"페이지";
+    root.querySelector("[role=status]").textContent = window.YOUNI_I18N.t("pageStatus", current, total);
   };
 })();
