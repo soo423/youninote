@@ -14,13 +14,9 @@ Thumbs.db
 *.log
 node_modules/
 
-# Local catalogs and exports. Only fictional examples are published.
-# Build output
+# Generated site and local-only catalogs
 /dist/
-
-# Local catalogs
+/.local/
+/.wrangler/
 /data/*
-!/data/songs.js
-!/data/removed.js
-!/data/chart-links.js
 !/data/example/

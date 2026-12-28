@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   const { t, getLocale, getLang, setLang, applyStatic } = window.YOUNI_I18N;
   const themeButton = document.getElementById("theme");
   const themeKey = "chuni.score.theme";
@@ -88,10 +88,6 @@
     refreshCatalog();
     renderFavoritesPage();
     renderRecentPage();
-    if (!allSongs.length) {
-      statusEl.textContent = t("loadError");
-      return;
-    }
     if (!searchArea.hidden) search();
     if (!songCard.hidden && selectedSong) {
       renderSong();
@@ -99,11 +95,80 @@
       else if (selectedDiff) selectDiff(selectedDiff);
     }
   }
-  for (const button of langOptions.children) {
-    button.onclick = () => changeLanguage(button.value);
-  }
   applyStatic();
   syncLangButtons();
+  let ready = false;
+  for (const button of langOptions.children) {
+    button.onclick = () => {
+      if (ready) changeLanguage(button.value);
+      else { setLang(button.value); syncLangButtons(); }
+    };
+  }
+
+  const state = document.getElementById("catalog-state");
+  const retry = state.querySelector("button");
+  retry.onclick = () => location.reload();
+  function notice(key) {
+    const message = state.querySelector("span");
+    message.dataset.i18n = key;
+    message.textContent = t(key);
+    retry.hidden = false;
+  }
+  const local = location.protocol === "file:" ||
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  function loadLocalCopy(path, name) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = path;
+      script.onload = () => {
+        resolve(window[name]);
+        delete window[name];
+        script.remove();
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error("Local song list unavailable"));
+      };
+      document.head.append(script);
+    });
+  }
+  function validateCatalog(data) {
+    if (data?.region !== "JP" || !Array.isArray(data.songs) || !data.songs.length) {
+      throw new Error("Invalid song list");
+    }
+    return data;
+  }
+  async function loadCatalog() {
+    if (location.protocol !== "file:") {
+      try {
+        const response = await fetch("/api/catalog", { signal: AbortSignal.timeout(18000) });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return validateCatalog(await response.json());
+      } catch (error) {
+        if (!local) throw error;
+        console.warn("Local API unavailable", error);
+      }
+    }
+    return validateCatalog(await loadLocalCopy("data/local-jp.js", "YOUNI_LOCAL_JP"));
+  }
+  let songs, localLinks;
+  try {
+    const [data, links] = await Promise.all([
+      loadCatalog(),
+      local ? loadLocalCopy("data/local-links.js", "CHUNI_LINKS").catch(() => null) : null
+    ]);
+    localLinks = links;
+    songs = data.songs;
+    if (data.localCopy) {
+      notice("savedSongsNotice");
+      if (data.saved) state.querySelector("span").after(" (" + data.saved + ") ");
+    } else if (data.partial) notice("partialCatalog");
+    else state.hidden = true;
+  } catch (error) {
+    console.error("Song list", error);
+    notice(local ? "localError" : "loadError");
+    return;
+  }
 
   const DIFFS = [
     { key: "bas", label: "BASIC" },
@@ -113,35 +178,8 @@
     { key: "ult", label: "ULTIMA" },
     { key: "we", label: "WORLD'S END" },
   ];
-
-  const NOTE_ROWS = [
-    { key: "tap", label: "TAP" },
-    { key: "slide", label: "SLIDE" },
-    { key: "hold", label: "HOLD" },
-    { key: "air", label: "AIR" },
-    { key: "flick", label: "FLICK" },
-  ];
-
-  const archive = window.CHUNI_REMOVED || { jp: [], links: {} };
-  function buildCatalog(current, removed) {
-    if (!current?.length) return [];
-    const ids = new Set(removed.map(song => song.id));
-    const unique = new Map();
-    for (const song of current) {
-      if (ids.has(song.id)) continue;
-      const previous = unique.get(song.id);
-      if (!previous) unique.set(song.id, song);
-      else {
-        const versions = new Set([...(previous.versions || [previous.version]), song.version]);
-        unique.set(song.id, { ...previous, versions: [...versions] });
-      }
-    }
-    return [...unique.values(), ...removed];
-  }
   const isWe = song => Boolean(song && (song.we || song.charts?.we));
   const hasDiff = (song, key) => key === "we" ? isWe(song) : Boolean(song?.charts?.[key]);
-  const allSongs = buildCatalog(window.CHUNI_SONGS, archive.jp || []);
-  let songs = allSongs;
   const queryInput = document.getElementById("query");
   const statusEl = document.getElementById("search-status");
   const resultsEl = document.getElementById("results");
@@ -194,7 +232,7 @@
   const maxRecent = 50;
   const songKeys = new Map();
   const songsByKey = new Map();
-  allSongs.forEach(song => {
+  songs.forEach(song => {
     const key = song.id;
     songKeys.set(song, key);
     songsByKey.set(key, song);
@@ -307,7 +345,6 @@
 
   const pageSize = 30;
   const sort = byId("sort");
-  const availability = byId("availability");
   const genreButtons = byId("genre-buttons");
   const diffFilterButtons = byId("diff-filter-buttons");
   const levelButtons = byId("level-buttons");
@@ -445,7 +482,7 @@
       levelButtons.append(btn);
     }
 
-    const versions = [...new Set(songs.flatMap(s => s.versions || [s.version]).filter(Boolean))].sort((a, b) => {
+    const versions = [...new Set(songs.map(s => s.version).filter(Boolean))].sort((a, b) => {
       const ia = VERSION_ORDER.indexOf(a);
       const ib = VERSION_ORDER.indexOf(b);
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
@@ -484,14 +521,12 @@
   bindClearGroup(clearLevelsBtn, selectedLevels, levelButtons);
   bindClearGroup(clearVersionsBtn, selectedVersions, versionButtons);
   function refreshCatalog() {
-    songs = allSongs.filter(song => availability.value === "all" ||
-      Boolean(song.deleted) === (availability.value === "removed"));
     renderFilterButtons();
     byId("library").textContent = t("libraryCount", songs.length, countText(songs.length));
   }
 
   const collator = new Intl.Collator("ja", { numeric: true, sensitivity: "base" });
-  const sortData = new Map(allSongs.map(song => {
+  const sortData = new Map(songs.map(song => {
     const reading = (song.reading || song.title).normalize("NFKC").trim();
     const highest = chartsOf(song).filter(({ chart }) => chart.level)
       .sort((a, b) => levelNumber(b.chart.level) - levelNumber(a.chart.level))[0];
@@ -533,7 +568,6 @@
     openBtn.type = "button";
     const title = highlight(song.title, q);
     if (isWe(song)) title.prepend(element("span", "WE", "we-badge"));
-    if (song.deleted) title.prepend(element("span", t("removedBadge"), "removed-badge"));
     if (q && text(song.reading).toLowerCase().includes(q)) title.append(" · ", highlight(song.reading, q));
     const artist = highlight(song.artist || "-", q);
     artist.className = "meta";
@@ -553,11 +587,11 @@
     }
     if (key === "level" && (!highest || hasChartFilter) && !isWe(song)) title.append(element("small", highest ? t("maxLevel", highest.chart.level) : t("noLevelInfo")));
     if (key === "kana" && reading !== song.title && !(q && reading.toLowerCase().includes(q))) title.append(element("small", reading));
-    if (key === "added") {
+    if (key === "added" && song.added) {
       const date = song.added?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
       title.append(element("small", t("addedLabel", date)));
     }
-    title.append(element("small", [song.genre, song.versions?.join(" / ") || song.version, song.removed && t("removedDate", song.removed)].filter(Boolean).join(" · ")));
+    title.append(element("small", [song.genre, song.version].filter(Boolean).join(" · ")));
     const url = jacketUrl(song);
     if (url) {
       const cover = document.createElement("img");
@@ -592,10 +626,10 @@
     const q = text(queryInput.value).toLowerCase();
     const hasChartFilter = selectedDiffs.size || selectedLevels.size;
     const filtered = q || hasChartFilter || selectedGenres.size || selectedVersions.size;
-    byId("reset-search").disabled = !filtered && !sort.value && !availability.value;
+    byId("reset-search").disabled = !filtered && !sort.value;
     const list = songs.filter(s =>
       (!selectedGenres.size || selectedGenres.has(s.genre)) &&
-      (!selectedVersions.size || (s.versions || [s.version]).some(v => selectedVersions.has(v))) &&
+      (!selectedVersions.size || selectedVersions.has(s.version)) &&
       (!hasChartFilter || songMatchesChartFilter(s, selectedDiffs, selectedLevels)) &&
       (!q || [s.title, s.artist, s.reading].some(v => text(v).toLowerCase().includes(q)))
     );
@@ -603,10 +637,9 @@
     sortSongs(list, key, direction);
     const pages = Math.ceil(list.length / pageSize);
     if (pages > 0 && page >= pages) page = pages - 1;
-    const scope = availability.selectedOptions[0].textContent;
     statusEl.textContent = list.length
-      ? t("searchStatusCount", scope, list.length, countText(list.length), Boolean(filtered))
-      : t("searchStatusEmpty", scope);
+      ? t("searchStatusCount", list.length, countText(list.length), Boolean(filtered))
+      : t("searchStatusEmpty");
     byId("pages").render(page + 1, pages);
     resultsEl.replaceChildren();
     for (const song of list.slice(page * pageSize, (page + 1) * pageSize)) {
@@ -677,7 +710,7 @@
     }
     songTitle.textContent = song.title;
     byId("artist").textContent = song.artist;
-    byId("genre").textContent = [isWe(song) && "WORLD'S END", song.we, song.deleted && t("removedBadge"), song.removed, song.genre, song.versions?.join(" / ") || song.version].filter(Boolean).join("  /  ");
+    byId("genre").textContent = [isWe(song) && "WORLD'S END", song.we, song.genre, song.version].filter(Boolean).join("  /  ");
     songInfo.replaceChildren(element("small", "BPM"), element("b", song.bpm || "-"));
     updateFavToggle();
     noteRows.replaceChildren();
@@ -686,7 +719,7 @@
     chartEntries.forEach(({ diff, chart }) => {
       const tr = element("tr", "");
       tr.className = diff.key;
-      for (const value of [diff.label, chart.level || (diff.key === "we" ? song.we : "") || "-", ...["notes", "tap", "hold", "slide", "air", "flick"].map(k => countText(chart[k]))])
+      for (const value of [diff.label, chart.level || (diff.key === "we" ? song.we : "") || "-", countText(chart.notes), chart.constant || "—"])
         tr.append(element("td", value));
       noteRows.append(tr);
       const button = element("button", diff.label, diff.key);
@@ -707,50 +740,45 @@
     document.querySelector("details.card").hidden = !chartEntries.length;
   }
 
+  const player = byId("video-player");
+  const play = byId("video-play");
+  function stopVideo() {
+    player.replaceChildren();
+    player.hidden = true;
+    play.textContent = t("videoPlay");
+  }
+
   function renderChartLinks(key) {
-    const links = window.CHUNI_LINKS;
-    const entry = archive.links?.[selectedSong.archiveId] || links?.[songKeys.get(selectedSong)];
+    stopVideo();
+    const video = byId("video-link");
+    const viewer = byId("viewer-link");
+    const entry = selectedSong.links ?? localLinks?.[selectedSong.id];
     const diff = { bas: "bsc", adv: "adv", exp: "exp", mas: "mst", ult: "ult", we: "we" }[key];
-    const labels = { bsc: "BASIC", adv: "ADVANCED", exp: "EXPERT", mst: "MASTER", ult: "ULTIMA", we: "WORLD'S END" };
-    const videoLink = byId("video-link");
-    const viewerLink = byId("viewer-link");
-    viewerLink.removeAttribute("aria-disabled");
-    if (key === "we") {
-      const weVideoId = entry?.videos?.we;
-      const weViewer = entry?.id && entry.viewer?.includes("we");
-      const label = [labels.we, selectedSong.we].filter(Boolean).join(" ");
-      const attr = text(selectedSong.we).split(/\s+/)[0];
-      const weQuery = [selectedSong.title, "WORLD'S END", attr].filter(Boolean).join(" ");
-      videoLink.href = weVideoId
-        ? "https://www.youtube.com/watch?v=" + weVideoId
-        : "https://www.youtube.com/@chunithm_humen/search?query=" + encodeURIComponent(weQuery);
-      videoLink.querySelector("small").textContent = weVideoId
-        ? t("videoMetaFound", label)
-        : t("videoMetaSearchWe");
-      if (weViewer) {
-        viewerLink.href = "https://sdvx.in/chunithm/_/viewer.php?id=" + encodeURIComponent(entry.id) + "&diff=we";
-      } else {
-        viewerLink.removeAttribute("href");
-        viewerLink.setAttribute("aria-disabled", "true");
-      }
-      viewerLink.querySelector("small").textContent = weViewer
-        ? t("viewerMetaFound", label)
-        : t("viewerUnavailable");
-      byId("chart-fallback").hidden = true;
-      byId("chart-links").hidden = false;
-      return;
-    }
-    const video = entry?.videos?.[diff] ? diff : "mst";
-    const viewer = entry?.viewer?.includes(diff) ? diff : "mst";
-    const hasViewer = entry?.id && entry.viewer?.includes(viewer);
-    const id = entry?.videos?.[video];
-    videoLink.href = id ? "https://www.youtube.com/watch?v=" + id :
-      "https://www.youtube.com/@chunithm_humen/search?query=" + encodeURIComponent(selectedSong.title);
-    videoLink.querySelector("small").textContent = id ? t("videoMetaFound", labels[video]) : t("videoMetaSearch");
-    viewerLink.href = hasViewer ? "https://sdvx.in/chunithm/_/viewer.php?id=" + entry.id + "&diff=" + viewer :
-      "https://sdvx.in/chunithm.php";
-    viewerLink.querySelector("small").textContent = hasViewer ? t("viewerMetaFound", labels[viewer]) : t("viewerMetaList");
-    byId("chart-fallback").hidden = !((id && video !== diff) || (hasViewer && viewer !== diff));
+    const label = [DIFFS.find(d => d.key === key).label, selectedSong.we].filter(Boolean).join(" ");
+    const videoId = entry?.videos?.[diff];
+    const hasVideo = typeof videoId === "string" && /^[\w-]{11}$/.test(videoId);
+    const hasViewer = (key === "we" ? /^\d{3}$/ : /^\d{5}$/).test(entry?.id)
+      && Array.isArray(entry.viewer) && entry.viewer.includes(diff);
+    video.href = hasVideo ? "https://www.youtube.com/watch?v=" + videoId
+      : "https://www.youtube.com/@chunithm_humen/search?query=" + encodeURIComponent(selectedSong.title);
+    viewer.href = hasViewer ? "https://sdvx.in/chunithm/_/viewer.php?id=" + entry.id + "&diff=" + diff
+      : "https://sdvx.in/chunithm.php";
+    play.hidden = !hasVideo || location.protocol === "file:";
+    play.onclick = play.hidden ? null : () => {
+      if (!player.hidden) return stopVideo();
+      const frame = document.createElement("iframe");
+      frame.title = selectedSong.title + " · " + label;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      frame.src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1";
+      player.replaceChildren(frame);
+      player.hidden = false;
+      play.textContent = t("videoStop");
+    };
+    video.querySelector("span").textContent = t(hasVideo ? "videoOpen" : "videoLink");
+    viewer.querySelector("span").textContent = t(hasViewer ? "viewerOpen" : "viewerLink");
+    video.querySelector("small").textContent = t("videoMetaFound", label);
+    viewer.querySelector("small").textContent = t("viewerMetaFound", hasViewer ? label : selectedSong.title);
     byId("chart-links").hidden = false;
   }
 
@@ -763,7 +791,6 @@
     scoreTitle.textContent = ["WORLD'S END", selectedSong.we].filter(Boolean).join("  ");
     scoreRows.replaceChildren();
     scoreCard.hidden = false;
-    byId("mix").hidden = true;
     scoreNote.textContent = t("weNoNotesError");
   }
 
@@ -778,7 +805,6 @@
     scoreTitle.textContent = DIFFS.find(d => d.key === key).label + (key === "we" ? "  " + selectedSong.we : "  Lv." + (chart.level || "-"));
     scoreRows.replaceChildren();
     scoreCard.hidden = false;
-    byId("mix").hidden = !total;
     if (!total) {
       scoreNote.textContent = t("noNotesError");
       return;
@@ -791,24 +817,7 @@
       box.append(head, element("b", formatScore(base * rate / 100)), element("span", rate === 101 ? t("baseScoreLabel") : "−" + formatScore(base * (101 - rate) / 100)));
       scoreRows.append(box);
     }
-    scoreNote.textContent = t("scoreNote");
-    byId("total").textContent = t("totalNotes", countText(total));
-    const bar = byId("bar"), legend = byId("legend");
-    bar.replaceChildren();
-    legend.replaceChildren();
-    const sum = NOTE_ROWS.reduce((n, { key }) => n + (Number(chart[key]) || 0), 0);
-    for (const { key, label } of NOTE_ROWS) {
-      const count = Number(chart[key]) || 0;
-      const percent = count / total * 100;
-      const segment = element("i", "", key);
-      segment.style.width = percent + "%";
-      bar.append(segment);
-      const item = element("div", label, key);
-      item.append(element("b", countText(chart[key])), element("span", count && sum === total ? percent.toFixed(1) + "%" : "—"));
-      legend.append(item);
-    }
-    bar.hidden = sum !== total;
-    byId("missing").textContent = sum === total ? "" : t("missingNotes");
+    scoreNote.textContent = t("scoreNote") + " · " + t("totalNotes", countText(total));
   }
 
   function selectSong(song, difficulty) {
@@ -826,7 +835,7 @@
     const match = options.find(({ diff }) => diff.key === difficulty);
     if (options.length) selectDiff(match ? difficulty : song.charts.mas ? "mas" : options[0].diff.key);
     else if (isWe(song)) showWeOnly();
-    else scoreCard.hidden = byId("mix").hidden = true;
+    else scoreCard.hidden = true;
 
     recent = [song, ...recent.filter(s => s !== song)].slice(0, maxRecent);
     saveSongList(historyKey, recent);
@@ -858,7 +867,10 @@
     byId("chart-links").hidden = true;
 
     if (isSong) openSong(song, difficulty);
-    else songCard.hidden = scoreCard.hidden = byId("mix").hidden = document.querySelector("details.card").hidden = true;
+    else {
+      stopVideo();
+      songCard.hidden = scoreCard.hidden = document.querySelector("details.card").hidden = true;
+    }
 
     updateBackLink();
     updateTitle();
@@ -870,7 +882,7 @@
     }
 
     window.scrollTo(0, 0);
-    if (isSearch && allSongs.length) {
+    if (isSearch && songs.length) {
       search();
       if (event && event.type === "hashchange") {
         queryInput.focus({ preventScroll: true });
@@ -886,22 +898,13 @@
   }
   window.addEventListener("hashchange", showPage);
   refreshCatalog();
-  if (!allSongs.length) {
-    panel.hidden = false;
-    statusEl.textContent = t("loadError");
-    queryInput.disabled = true;
-    showPage();
-    return;
-  }
-
+  ready = true;
   showPage();
   function restartSearch() { page = 0; search(); }
   queryInput.oninput = restartSearch;
-  availability.onchange = () => { refreshCatalog(); restartSearch(); };
   sort.onchange = restartSearch;
   byId("reset-search").onclick = () => {
     queryInput.value = sort.value = "";
-    availability.value = "";
     selectedGenres.clear();
     selectedDiffs.clear();
     selectedLevels.clear();

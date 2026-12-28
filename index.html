@@ -43,7 +43,11 @@
   </div>
 </header>
 <main class="main">
-  <section class="search">
+  <div id="catalog-state" class="card" role="status">
+    <span data-i18n="loadingSongs">Loading songs…</span>
+    <button type="button" hidden data-i18n="retry">Retry</button>
+  </div>
+  <section class="search" hidden>
     <h1 class="pageTitle" data-i18n="searchTitle">Song Search</h1>
     <div class="search-bar">
       <label><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M14 14l7 7"/></svg>
@@ -51,11 +55,6 @@
         <span id="library"></span>
       </label>
       <div class="filters" role="group" aria-label="Song filters" data-i18n-aria="filtersAria">
-        <select id="availability" aria-label="Availability" data-i18n-aria="availabilityAria">
-          <option value="" data-i18n="availabilityCurrent">Available only</option>
-          <option value="all" data-i18n="availabilityAll">Include removed</option>
-          <option value="removed" data-i18n="availabilityRemoved">Removed only</option>
-        </select>
         <select id="sort" aria-label="Sort songs" data-i18n-aria="sortAria">
           <option value="" data-i18n="sortDefault">Default order</option>
           <option value="abc" data-i18n="sortAbc">Title · A–Z</option>
@@ -167,35 +166,34 @@
     <div id="score-rows"></div>
     <p id="score-note"></p>
   </section>
-  <section class="card" id="mix" hidden>
-    <div class="heading"><h2 data-i18n="mixCardTitle">Note Composition</h2><strong id="total"></strong></div>
-    <div id="bar" aria-hidden="true"></div>
-    <div id="legend"></div>
-    <p id="missing"></p>
-  </section>
   <details class="card" hidden open>
-    <summary data-i18n="tableSummary">Note Count Comparison by Difficulty</summary>
+    <summary data-i18n="tableSummary">Note counts and chart constants by difficulty</summary>
     <div class="scroll"><table>
-      <thead><tr><th data-i18n="thDiff">Difficulty</th><th data-i18n="thLevel">Level</th><th data-i18n="thTotal">Total</th><th>TAP</th><th>HOLD</th><th>SLIDE</th><th>AIR</th><th>FLICK</th></tr></thead>
+      <thead><tr><th data-i18n="thDiff">Difficulty</th><th data-i18n="thLevel">Level</th><th data-i18n="thTotal">Total notes</th><th data-i18n="constant">Chart constant</th></tr></thead>
       <tbody id="note-rows"></tbody>
     </table></div>
   </details>
   <section id="chart-links" class="card" hidden>
     <h2 data-i18n="chartLinksTitle">More Info</h2>
+    <div id="video-player" hidden></div>
     <div class="chart-actions">
+      <button type="button" id="video-play" hidden aria-controls="video-player" data-i18n="videoPlay">Play video</button>
       <a id="video-link" target="_blank" rel="noopener noreferrer">
-        <span data-i18n="videoLink">Watch video ↗</span><small></small>
+        <span data-i18n="videoLink">Search videos ↗</span><small></small>
       </a>
       <a id="viewer-link" target="_blank" rel="noopener noreferrer">
-        <span data-i18n="viewerLink">Open chart viewer ↗</span><small></small>
+        <span data-i18n="viewerLink">Browse charts ↗</span><small></small>
       </a>
     </div>
-    <p id="chart-fallback" data-i18n="chartFallback" hidden>If the selected difficulty is unavailable, links fall back to the song's MASTER chart.</p>
   </section>
+  <footer class="sources">
+    <strong data-i18n="fanNotice">YOUNINOTE is an unofficial, fan-run service.</strong>
+    <div data-i18n="segaNotice">SEGA did not create YOUNINOTE and does not operate it.</div>
+    <div class="source-links">
+      <span data-i18n="dataSources">Data sources</span> · <a href="https://chunithm.sega.jp/music/">SEGA</a> · <a href="https://docs.chunisupport.net/api/">ChuniSupport</a>
+    </div>
+  </footer>
 </main>
-<script src="data/songs.js"></script>
-<script src="data/removed.js"></script>
-<script src="data/chart-links.js"></script>
 <script src="i18n.js"></script>
 <script src="pagination.js"></script>
 <script src="app.js"></script>

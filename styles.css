@@ -232,7 +232,7 @@ th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
 td:first-child { background: var(--surface); }
 @media (min-width: 1050px) {
   .main { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); }
-  .main > :not(#score-card,#mix) { grid-column: 1/-1; }
+  .main > * { grid-column: 1/-1; }
   #score-rows > div { padding: 10px; }
   #score-rows div div { font-size: 12px; flex-direction: column; align-items: start; }
   #score-rows b { font-size: 26px; }
@@ -446,7 +446,7 @@ nav a:not([aria-current]):hover { text-decoration: underline; text-underline-off
 @media(max-width: 960px) {
   .search-bar { flex-direction: column; gap: 8px; }
   .filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-  #reset-search { grid-column: 1 / -1; }
+
   #sort { font-size:13px; }
   .filters > * { padding-inline: 6px; font-size: 14px; }
 }
@@ -496,10 +496,20 @@ nav a:not([aria-current]):hover { text-decoration: underline; text-underline-off
 .u449 .numbers span { color:var(--muted); }
 .u449 [role=status] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .chart-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; margin-top:16px; }
-.chart-actions a {
+#video-player { margin-top:16px; }
+#video-player iframe { display:block; width:100%; aspect-ratio:16/9; border:0; border-radius:var(--radius-button); }
+.chart-actions a, .chart-actions button:not([hidden]) {
   display:grid; gap:4px; padding:14px 16px; border:1px solid var(--border-strong);
   border-radius:var(--radius-button); background:var(--surface-2);
 }
-.chart-actions a[href]:hover { border-color:var(--accent); }
+.chart-actions a[href]:hover, .chart-actions button:hover { border-color:var(--accent); }
+.chart-actions button { align-content:center; font-weight:700; color:var(--accent); }
 .chart-actions a[aria-disabled="true"] { opacity:.65; cursor:not-allowed; }
 .chart-actions span { font-weight:700; }
+
+.sources { text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; text-wrap: balance; }
+.sources strong { display: block; color: var(--text); }
+.sources:lang(ko) { word-break: keep-all; }
+.source-links { margin-top: 6px; }
+.sources a { color: inherit; }
+#catalog-state button { margin-inline-start: 12px; color: var(--accent); }
