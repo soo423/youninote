@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOUNINOTE · Song Search</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#search">YOUNINOTE</a>
+  <nav aria-label="Main menu" data-i18n-aria="navLabel">
+    <a href="#search" data-i18n="navSearch">Search</a>
+    <a href="#favorites" data-i18n="navFavorites">Favorites</a>
+    <a href="#recent" data-i18n="navRecent">Recent</a>
+  </nav>
+  <div class="theme-picker">
+  <button id="theme" aria-label="Settings" title="Settings" data-i18n-aria="settingsLabel" data-i18n-title="settingsLabel" aria-expanded="false" aria-controls="settings">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.6 2 .9 2.4-1.4 2.1 3.6-2 1.9v4.8l2 1.9-2.1 3.6-2.4-1.4-2 .9L14 22h-4l-.6-2.6-2-.9L5 20l-2.1-3.7 2-1.9V9.6l-2-1.9L5 4.1l2.4 1.4 2-.9Z"/>
+    </svg>
+  </button>
+  <div id="settings" hidden>
+    <strong data-i18n="settingsLabel">Settings</strong>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <g id="system"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></g>
+      <g id="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5-1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      <path id="dark" d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"/>
+    </svg>
+    <small data-i18n="languageLabel">Language</small>
+    <div id="lang-options" role="group" aria-label="Language" data-i18n-aria="languageLabel">
+      <button value="en">English</button>
+      <button value="ja">日本語</button>
+      <button value="ko">한국어</button>
+    </div>
+    <small data-i18n="themeLabel">Appearance</small>
+    <div id="theme-options" role="group" aria-label="Appearance" data-i18n-aria="themeLabel">
+    <button value="system" data-i18n-label="themeSystem">System</button>
+    <button value="light" data-i18n-label="themeLight">Light</button>
+    <button value="dark" data-i18n-label="themeDark">Dark</button>
+    </div>
+  </div>
+  </div>
+</header>
+<main class="main">
+  <section class="search">
+    <h1 class="pageTitle" data-i18n="searchTitle">Song Search</h1>
+    <div class="search-bar">
+      <label><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M14 14l7 7"/></svg>
+        <input type="search" id="query" aria-label="Song Search" data-i18n-aria="searchAria" placeholder="Search by title, reading, or artist" data-i18n-placeholder="searchPlaceholder" autocomplete="off" aria-controls="results">
+        <span id="library"></span>
+      </label>
+      <div class="filters" role="group" aria-label="Song filters" data-i18n-aria="filtersAria">
+        <select id="availability" aria-label="Availability" data-i18n-aria="availabilityAria">
+          <option value="" data-i18n="availabilityCurrent">Available only</option>
+          <option value="all" data-i18n="availabilityAll">Include removed</option>
+          <option value="removed" data-i18n="availabilityRemoved">Removed only</option>
+        </select>
+        <select id="sort" aria-label="Sort songs" data-i18n-aria="sortAria">
+          <option value="" data-i18n="sortDefault">Default order</option>
+          <option value="abc" data-i18n="sortAbc">Title · A–Z</option>
+          <option value="kana" data-i18n="sortKana">Title · あいう</option>
+          <option value="added-desc" data-i18n="sortAddedDesc">Added · Newest</option>
+          <option value="added-asc" data-i18n="sortAddedAsc">Added · Oldest</option>
+          <option value="level-desc" data-i18n="sortLevelDesc">Max Level · High–Low</option>
+          <option value="level-asc" data-i18n="sortLevelAsc">Max Level · Low–High</option>
+        </select>
+        <button id="reset-search" data-i18n="resetSearch">Reset filters</button>
+      </div>
+    </div>
+    <details id="chip-filters" class="chip-panel" open>
+      <summary>
+        <span data-i18n="chipFiltersSummary">Filters</span>
+        <span id="chip-active-count" class="chip-count" hidden></span>
+      </summary>
+      <div class="chip-group">
+        <div class="chip-group-head">
+          <small data-i18n="genreAria">Genre</small>
+          <button id="clear-genres" type="button" class="chip-clear" data-i18n="clearGroup" hidden>Clear</button>
+        </div>
+        <div id="genre-buttons" class="genre-buttons" role="group" aria-label="Genre" data-i18n-aria="genreAria"></div>
+      </div>
+      <div class="chip-group">
+        <div class="chip-group-head">
+          <small data-i18n="diffFilterAria">Difficulty</small>
+          <button id="clear-diffs" type="button" class="chip-clear" data-i18n="clearGroup" hidden>Clear</button>
+        </div>
+        <div id="diff-filter-buttons" class="diff-filter-buttons" role="group" aria-label="Difficulty" data-i18n-aria="diffFilterAria"></div>
+      </div>
+      <div class="chip-group">
+        <div class="chip-group-head">
+          <small data-i18n="levelAria">Level</small>
+          <button id="clear-levels" type="button" class="chip-clear" data-i18n="clearGroup" hidden>Clear</button>
+        </div>
+        <div id="level-buttons" class="level-buttons" role="group" aria-label="Level" data-i18n-aria="levelAria"></div>
+      </div>
+      <div class="chip-group">
+        <div class="chip-group-head">
+          <small data-i18n="versionAria">Version</small>
+          <button id="clear-versions" type="button" class="chip-clear" data-i18n="clearGroup" hidden>Clear</button>
+        </div>
+        <div id="version-buttons" class="version-buttons" role="group" aria-label="Version" data-i18n-aria="versionAria"></div>
+      </div>
+    </details>
+    <div id="panel" hidden>
+      <div id="search-status" role="status"></div>
+      <ul id="results" class="song-list"></ul>
+      <nav id="pages" class="u449" aria-label="Search result pages" data-i18n-aria="pagesAria" hidden>
+        <button id="prev" aria-label="Previous page" data-i18n-aria="prevPage"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+        <div class="numbers"></div>
+        <button id="next" aria-label="Next page" data-i18n-aria="nextPage"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+        <span role="status"></span>
+      </nav>
+    </div>
+  </section>
+  <section id="favorites-page" hidden>
+    <div class="page-head">
+      <div>
+        <h1 class="pageTitle" data-i18n="favoritesTitle">Favorites</h1>
+        <p id="favorites-count" class="page-subtitle" role="status"></p>
+      </div>
+      <button id="clear-favorites" class="text-btn" data-i18n="favoritesClear" hidden>Clear all</button>
+    </div>
+    <div id="favorites-empty" class="card empty-state" hidden>
+      <strong data-i18n="favoritesEmpty">No favorite songs saved on this device yet.</strong>
+      <p data-i18n="favoritesEmptyHint">Tap the star on any song to save it here.</p>
+      <a class="cta-link" href="#search" data-i18n="emptyCta">Search songs →</a>
+    </div>
+    <ul id="favorites-list" class="song-list" hidden></ul>
+  </section>
+  <section id="recent-page" hidden>
+    <div class="page-head">
+      <div>
+        <h1 class="pageTitle" data-i18n="recentTitle">Recent</h1>
+        <p id="recent-count" class="page-subtitle" role="status"></p>
+      </div>
+      <button id="clear-recent" class="text-btn" data-i18n="recentClear" hidden>Clear history</button>
+    </div>
+    <div id="recent-empty" class="card empty-state" hidden>
+      <strong data-i18n="recentEmpty">No recently selected songs yet.</strong>
+      <p data-i18n="recentEmptyHint">Songs you open will appear here automatically.</p>
+      <a class="cta-link" href="#search" data-i18n="emptyCta">Search songs →</a>
+    </div>
+    <ul id="recent-list" class="song-list" hidden></ul>
+  </section>
+  <div id="detail-header" hidden>
+    <h1 class="pageTitle" data-i18n="detailTitle">Song Details</h1><a id="detail-back" href="#search" data-i18n="detailBackSearch">Back to search →</a>
+  </div>
+  <section id="song-card" class="card" hidden>
+    <div class="track">
+      <img id="jacket" alt="" hidden>
+      <div><small id="genre"></small><h2 id="song-title"></h2><div id="artist"></div></div>
+      <div id="song-side">
+        <div id="song-info"></div>
+        <button id="fav-toggle" type="button" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/>
+          </svg>
+          <span class="fav-label">Favorite</span>
+        </button>
+      </div>
+    </div>
+    <div id="diff-buttons" aria-label="Select difficulty" data-i18n-aria="diffButtonsAria" role="group"></div>
+  </section>
+  <section class="card" id="score-card" hidden aria-live="polite">
+    <div class="heading"><h2 data-i18n="scoreCardTitle">Per-Note Judgment Scores</h2><strong id="score-title"></strong></div>
+    <div id="score-rows"></div>
+    <p id="score-note"></p>
+  </section>
+  <section class="card" id="mix" hidden>
+    <div class="heading"><h2 data-i18n="mixCardTitle">Note Composition</h2><strong id="total"></strong></div>
+    <div id="bar" aria-hidden="true"></div>
+    <div id="legend"></div>
+    <p id="missing"></p>
+  </section>
+  <details class="card" hidden open>
+    <summary data-i18n="tableSummary">Note Count Comparison by Difficulty</summary>
+    <div class="scroll"><table>
+      <thead><tr><th data-i18n="thDiff">Difficulty</th><th data-i18n="thLevel">Level</th><th data-i18n="thTotal">Total</th><th>TAP</th><th>HOLD</th><th>SLIDE</th><th>AIR</th><th>FLICK</th></tr></thead>
+      <tbody id="note-rows"></tbody>
+    </table></div>
+  </details>
+  <section id="chart-links" class="card" hidden>
+    <h2 data-i18n="chartLinksTitle">More Info</h2>
+    <div class="chart-actions">
+      <a id="video-link" target="_blank" rel="noopener noreferrer">
+        <span data-i18n="videoLink">Watch video ↗</span><small></small>
+      </a>
+      <a id="viewer-link" target="_blank" rel="noopener noreferrer">
+        <span data-i18n="viewerLink">Open chart viewer ↗</span><small></small>
+      </a>
+    </div>
+    <p id="chart-fallback" data-i18n="chartFallback" hidden>If the selected difficulty is unavailable, links fall back to the song's MASTER chart.</p>
+  </section>
+</main>
+<script src="data/songs.js"></script>
+<script src="data/removed.js"></script>
+<script src="data/chart-links.js"></script>
+<script src="i18n.js"></script>
+<script src="pagination.js"></script>
+<script src="app.js"></script>
+</body></html>
