@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import worker from "./_worker.js";
 
 const jp = [
@@ -40,6 +41,19 @@ function setup(t, list = jp, standard = normal, we = world, archive = {}) {
   });
   return (env = {}) => worker.fetch(new Request("https://test.invalid/api/catalog"), env, { waitUntil() {} });
 }
+
+test("Workers routes the catalog to the API and the homepage to static assets", async t => {
+  const config = JSON.parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8"));
+  const { default: handler } = await import(config.main);
+  assert.deepEqual(config.assets.run_worker_first, ["/api/*"]);
+  const env = { [config.assets.binding]: { fetch: req => new Response(new URL(req.url).pathname) } };
+  setup(t);
+  const home = await handler.fetch(new Request("https://test.invalid/"), env);
+  assert.equal(await home.text(), "/");
+  const response = await handler.fetch(new Request("https://test.invalid/api/catalog"), env, { waitUntil() {} });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).songs.length, 2);
+});
 
 test("links follow official IDs even when regular and WORLD'S END titles match", async t => {
   const links = {

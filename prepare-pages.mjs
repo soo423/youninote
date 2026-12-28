@@ -6,7 +6,8 @@ import { strict as assert } from "node:assert";
 const read = file => readFileSync(file, "utf8");
 const index = read("index.html");
 const files = ["index.html", "styles.css", "i18n.js", "pagination.js", "app.js", "_headers",
-  "_worker.js", "THIRD_PARTY_NOTICES.md",
+  // Pages uses _worker.js directly. Workers loads it via main, outside static assets.
+  "_worker.js", ".assetsignore", "THIRD_PARTY_NOTICES.md",
   "licenses/Lucian-449-MIT.txt", "fonts/Hind-LICENSE.txt", "fonts/Pretendard-LICENSE.txt", "fonts/Kazesawa-LICENSE.txt"];
 for (const [, font] of read("styles.css").matchAll(/url\(["']?(fonts\/[\w-]+\.woff2?)/g)) files.push(font);
 for (const [, file] of index.matchAll(/(?:src|href)="([^"#]+)"/g)) assert(files.includes(file) || ["https://docs.chunisupport.net/api/", "https://chunithm.sega.jp/music/"].includes(file), file);
