@@ -15,3 +15,12 @@ Thumbs.db
 node_modules/
 
 # Local catalogs and exports. Only fictional examples are published.
+# Build output
+/dist/
+
+# Local catalogs
+/data/*
+!/data/songs.js
+!/data/removed.js
+!/data/chart-links.js
+!/data/example/
